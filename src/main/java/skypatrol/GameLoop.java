@@ -7,6 +7,8 @@ import static java.awt.event.KeyEvent.*;
 final class GameLoop {
     static final int WIDTH = 540, HEIGHT = 720;
     enum Phase { READY, PLAYING, PAUSED, OVER }
+    record Impact(int x, int y, int start, int points) {}
+    final List<Impact> impacts = new ArrayList<>();
     Phase phase = Phase.READY;
     final List<FightPlane> enemies = new ArrayList<>();
     final List<Bullet> bullets = new ArrayList<>();
@@ -22,6 +24,7 @@ final class GameLoop {
 
     void reset() {
         enemies.clear();
+        impacts.clear();
         bullets.clear();
         keys.clear();
         player = new FightPlane(250, 635, 0, 0, false);
@@ -65,6 +68,7 @@ final class GameLoop {
     void step() {
         if (phase != Phase.PLAYING) return;
         tick++;
+        impacts.removeIf(hit -> tick - hit.start() > 26);
         if (invincible > 0) invincible--;
         if (streakTime > 0 && --streakTime == 0) combo = 0;
         player.speedX = axis(VK_LEFT, VK_RIGHT) * 6;
@@ -107,6 +111,7 @@ final class GameLoop {
                 combo = Math.min(5, combo + 1);
                 streakTime = 120;
                 score += 100 * combo;
+                impacts.add(new Impact(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, tick, 100 * combo));
                 best = Math.max(best, score);
             }
             return true;
